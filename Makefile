@@ -47,7 +47,47 @@ check-cxx23:
 	    -c $$f -o build/c++23/$$(echo $$f | tr / _).o || exit 1; \
 	done
 
+# Linux client (PC Moonlight). Prebuilt in client/Dockerfile (Debian 11):
+# PipeWire, ALSA and D-Bus are headers only, loaded with dlopen at run time.
+CLIENT_CXXFLAGS := $(CXXFLAGS) -Iclient $(shell pkg-config --cflags libpipewire-0.3 dbus-1 2>/dev/null) -Wno-pedantic -Wno-missing-field-initializers
+CLIENT_LDFLAGS := -static-libstdc++ -static-libgcc -pthread -ldl
+CLIENT_CORE := client/rtp.cpp client/jitter_buffer.cpp client/settings.cpp client/mixer.cpp
+CLIENT_LINUX := client/device_finder.cpp client/output_pipewire.cpp client/output_alsa.cpp \
+  client/tray.cpp client/install.cpp
+CLIENT_OBJ := $(patsubst %.cpp,build/%.o,$(CLIENT_CORE) $(CLIENT_LINUX))
+CLIENT_HDRS := $(wildcard client/*.hpp)
+BIN_CLIENT := build/ds5-usbip-client
+CLIENT_TEST := build/client_test
+
+client: $(BIN_CLIENT)
+
+$(BIN_CLIENT): build/client/main.o $(CLIENT_OBJ)
+	$(CXX) $^ -o $@ $(CLIENT_LDFLAGS)
+
+CLIENT_TEST_OBJ := build/tests/cpp/client_test.o build/tests/cpp/client_test_core.o build/tests/cpp/client_test_linux.o build/tests/cpp/client_test_install.o
+
+$(CLIENT_TEST): $(CLIENT_TEST_OBJ) $(CLIENT_OBJ)
+	$(CXX) $^ -o $@ $(CLIENT_LDFLAGS)
+
+build/client/%.o: client/%.cpp $(CLIENT_HDRS)
+	@mkdir -p $(dir $@)
+	$(CXX) $(CLIENT_CXXFLAGS) -c $< -o $@
+
+build/tests/cpp/client_test%.o: tests/cpp/client_test%.cpp tests/cpp/client_check.hpp $(CLIENT_HDRS)
+	@mkdir -p $(dir $@)
+	$(CXX) $(CLIENT_CXXFLAGS) -c $< -o $@
+
+test-client: $(CLIENT_TEST)
+	./$(CLIENT_TEST)
+
+# Portable part only (rtp, jitter buffer, settings): no Linux object needed.
+build/client_test_core: tests/cpp/client_test.cpp build/tests/cpp/client_test_core.o $(patsubst %.cpp,build/%.o,$(CLIENT_CORE))
+	$(CXX) $(CLIENT_CXXFLAGS) -DCLIENT_TEST_CORE_ONLY $^ -o $@ $(CLIENT_LDFLAGS)
+
+test-client-core: build/client_test_core
+	./build/client_test_core
+
 clean:
 	rm -rf build
 
-.PHONY: all test check-cxx23 clean
+.PHONY: all test check-cxx23 clean client test-client test-client-core

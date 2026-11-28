@@ -68,3 +68,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Iconoir (icône du tray de ds5-usbip-client)
+
+`client/tray.cpp` reprend le dessin « playstation-gamepad » d'Iconoir
+(https://iconoir.com), sous licence MIT : Copyright (c) 2021 Luca Burgio.

@@ -594,7 +594,15 @@ bind RTSP server to port 48010 ». Un seul des deux à la fois.
   `/dev/snd`) dans le compose et les profils.
 - Chargement des modules à l'amorçage d'Unraid (fichier `go` ou plugin) :
   documenté, fait par l'utilisateur.
-- Composant client empaqueté (service systemd utilisateur).
+- [x] Composant client empaqueté : `ds5-usbip-client` (29/11), binaire
+  précompilé, `install` (service systemd utilisateur + tray). Validé sur AIBox
+  (CachyOS, Plasma) : flux sur `ds5_dongle_sink` (4 canaux), mire de test,
+  extinction / rallumage de la manette suivis seuls, tray et réglages à chaud.
+  Reste : essai en jeu à la place de `ds5-usbip.service`, release GitHub,
+  bascule d'AIBox sur le binaire.
+- Client Windows (WASAPI exclusif, tray `Shell_NotifyIcon`, `.exe` MinGW) :
+  aucun client n'existe ; le cœur portable (`client/rtp`, `jitter_buffer`,
+  `settings`, `mixer`) est prêt pour ce portage.
 - README, `--help`, documentation SteamBox à jour.
 
 ## 6. Risques et questions ouvertes

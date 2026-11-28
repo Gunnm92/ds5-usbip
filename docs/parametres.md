@@ -41,7 +41,25 @@ la recopie (`miroir : …`).
 | **Sortie du flux haptique du jeu** | sortie DualSense | Si la manette est rebranchée pendant que le jeu tourne, le flux 4 canaux (« PipeWire ALSA [wine64-preloader] ») reste sur la sortie par défaut : haptiques dans le son du jeu | `pactl move-sink-input <flux> <sortie DualSense>` ; mieux : brancher la manette avant le jeu | oui |
 | Sortie par défaut | celle de Sunshine | Hors session, la sortie DualSense devient celle par défaut | à fixer par règle WirePlumber (priorité basse), à faire | — |
 
-## 3. PipeWire d'AIBox (client)
+## 3. Client (`ds5-usbip-client`, PC Moonlight)
+
+Depuis le 29/11, le client universel remplace le récepteur PipeWire fait à
+la main. Réglages dans `~/.config/ds5-usbip-client.conf`, tous **à chaud**
+(menu du tray ou fichier) :
+
+| Clé | Défaut | Plage | Effet |
+|---|---|---|---|
+| `latency_ms` | 20 | 5 – 200 | cible du tampon de gigue, sans coupure |
+| `haptics_gain` | 1 | 0,25 – 4 | canaux 3-4, écrêtage doux comme le gain du serveur |
+| `speaker_volume` | 100 | 0 – 100 % | canaux 1-2 (haut-parleur de la manette) |
+| `paused` | 0 | 0 / 1 | libère la manette |
+| `port`, `backend` | 46100, auto | — | au démarrage seulement |
+
+Plus de réglage du nombre de canaux, de `audio.position` ni du nom de sortie :
+déduits des paquets et de l'identifiant USB. La règle des blocs de 128 reste
+utile en mode PipeWire (`install --latency-rule`).
+
+### Ancienne config d'AIBox (avant le client)
 
 Config portée par le dépôt AIBox depuis le 23/11 : récepteur dans
 `/etc/aibox/ds5-usbip-rtp.conf` (chargé par `ds5-usbip.service`), règle de

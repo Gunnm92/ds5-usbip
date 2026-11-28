@@ -1,0 +1,31 @@
+# Prebuilt ds5-usbip-client (Linux x86_64), attached to the GitHub release of a
+# "client-v*" tag. Built in client/Dockerfile (Debian 11, glibc 2.31).
+name: client-release
+
+on:
+  push:
+    tags: ["client-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test
+        run: docker build -f client/Dockerfile --output type=local,dest=out .
+      - name: Package
+        run: |
+          mkdir pkg && cp out/ds5-usbip-client pkg/ && chmod 755 pkg/ds5-usbip-client
+          tar -C pkg -czf ds5-usbip-client-x86_64.tar.gz ds5-usbip-client
+          sha256sum ds5-usbip-client-x86_64.tar.gz > ds5-usbip-client-x86_64.tar.gz.sha256
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ds5-usbip-client-x86_64.tar.gz
+            ds5-usbip-client-x86_64.tar.gz.sha256
