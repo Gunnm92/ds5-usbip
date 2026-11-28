@@ -560,11 +560,13 @@ void open_journal_terminal() {
     } else if (name != "kitty") {  // kitty takes the command as trailing arguments
       args.emplace_back("-e");
     }
-    for (const char *word : {"journalctl", "--user", "-fu", kUnit}) args.emplace_back(word);
+    // --user-unit also finds the messages when journald keeps no per-user
+    // journal file (Storage=volatile, as on AIBox), unlike --user -u.
+    for (const char *word : {"journalctl", "-f", "--user-unit", kUnit}) args.emplace_back(word);
     spawn_detached(args);
     return;
   }
-  std::fputs("ds5-usbip-client tray : aucun terminal trouvé ; lancez « journalctl --user -fu "
+  std::fputs("ds5-usbip-client tray : aucun terminal trouvé ; lancez « journalctl -f --user-unit "
              "ds5-usbip-client.service » à la main.\n",
              stderr);
 }
@@ -1413,7 +1415,27 @@ DBusHandlerResult Tray::on_filter(DBusConnection *, DBusMessage *msg, void *user
 
 }  // namespace
 
+// A tray started outside the graphical session (ssh, systemd unit) has no
+// display: take DISPLAY / WAYLAND_DISPLAY from the systemd user manager so
+// "Ouvrir le journal" can still open a terminal.
+void import_display_environment() {
+  if (std::getenv("WAYLAND_DISPLAY") || std::getenv("DISPLAY")) return;
+  FILE *f = popen("systemctl --user show-environment 2>/dev/null", "r");
+  if (!f) return;
+  char line[4096];
+  while (std::fgets(line, sizeof line, f)) {
+    std::string l(line);
+    while (!l.empty() && (l.back() == '\n' || l.back() == '\r')) l.pop_back();
+    for (const char *key : {"DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY"}) {
+      const std::string prefix = std::string(key) + "=";
+      if (l.rfind(prefix, 0) == 0) setenv(key, l.c_str() + prefix.size(), 0);
+    }
+  }
+  pclose(f);
+}
+
 int run_tray(const std::string &status_path, const std::string &settings_path) {
+  import_display_environment();
   write_icon_theme();
   Tray tray(status_path, settings_path);
   return tray.run();
