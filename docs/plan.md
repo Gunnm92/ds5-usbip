@@ -661,8 +661,10 @@ repli pour Moonlight officiel.
   page DualSense de Sunshine (gain appliqué côté serveur). Si la voie
   Moonlight est gardée : remettre ces réglages (page DualSense côté serveur
   et/ou réglages du fork client).
-- [ ] Publier : sunshine-ds (fusion de `moonlight-pcm`, release), ds5-usbip
-  (fusion de `moonlight-pcm`), image SteamBox. Remplacement à chaud : refaire
+- [x] Publier (29/11) : ds5-usbip `main` + `client-v0.1.3` ; sunshine-ds `main` +
+  release `sunshine-ds-v2026.1128.53041-20261129-1515` (0001-0008) ; image
+  SteamBox `10.1.1.1:5003/steambox:latest` (sha256:c2381e39) ; fork moonlight-qt
+  `v6.2.0-ds5.1` inchangé. Reste à recréer le conteneur SteamBox. Avant : Remplacement à chaud : refaire
   `setcap 'cap_sys_nice,cap_sys_admin+ep'` sur `/usr/bin/sunshine`.
 - [x] AIBox : la règle WirePlumber du dongle (`session.suspend-timeout-seconds
   = 0`) garde la carte ouverte ; le client de Nonary ouvre `hw:` en direct.
@@ -679,6 +681,10 @@ repli pour Moonlight officiel.
 - [ ] ds5-usbip-client : la pause doit libérer la carte (détruire le flux
   PipeWire, pas `pw_stream_set_active(false)`), sinon il bloque les clients
   qui ouvrent la carte en direct.
+- [ ] Client `ds5-low-latency` : ouvrir la carte du dongle au premier bloc
+  Moonlight et la refermer après ~2 s sans bloc (sinon la voie RTP forcée
+  ne peut pas jouer : le client tient la carte). Puis réglages de la manette
+  côté client (gain des haptiques, volume du haut-parleur, force des vibrations).
 - [ ] Trier les 38 remarques clang-tidy du build sunshine-ds (`input.cpp`,
   `common.h`, `test_input.cpp`).
 - [ ] Repris de la doc Vibepollo (`docs/linux/playstation-controllers.md`) :
