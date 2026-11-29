@@ -293,31 +293,52 @@ namespace {
   }
 
   void test_jitter_overflow() {
-    // Target 5: fill is capped at target + 40 = 45 blocks, oldest dropped.
+    // Target 5: fill is capped at target + 15 = 20 blocks, oldest dropped.
     JitterBuffer jb(5);
     for (std::uint16_t i = 0; i < 50; ++i) jb.push(block(i, 1, i + 1));
     const JitterStats st = jb.stats();
-    CHECK(st.dropped == 5);
-    CHECK(st.fill_ms == 45);
+    CHECK(st.dropped == 30);
+    CHECK(st.fill_ms == 20);
     CHECK(st.received == 50);
     auto out = pull_blocks(jb, 1);
-    CHECK(out.front() == 6);  // seq 5 is the oldest left
+    CHECK(out.front() == 31);  // seq 30 is the oldest left
   }
 
   void test_jitter_drift() {
-    // Fill stays above target + 5 (19 > 10): after 500 pulled blocks one block is dropped.
+    // Fill stays above target + 5 (19 > 10): one block is dropped every 20 pulled blocks, never a long hole.
     JitterBuffer jb(5);
-    for (std::uint16_t i = 0; i < 20; ++i) jb.push(block(i, 1, 1));
+    for (std::uint16_t i = 0; i < 20; ++i) jb.push(block(i, 1, i + 1));
     std::uint16_t seq = 20;
     pull_blocks(jb, 1);  // boundary 1
-    for (int i = 0; i < 498; ++i) {  // boundaries 2..499
+    for (int i = 0; i < 18; ++i) {  // boundaries 2..19
+      jb.push(block(seq, 1, seq + 1));
+      ++seq;
+      pull_blocks(jb, 1);
+    }
+    CHECK(jb.stats().dropped == 0);
+    jb.push(block(seq, 1, seq + 1));
+    ++seq;
+    pull_blocks(jb, 1);  // boundary 20: one block dropped
+    CHECK(jb.stats().dropped == 1);
+    for (int i = 0; i < 20; ++i) {  // boundaries 21..40: fill 18 > 10, one more
+      jb.push(block(seq, 1, seq + 1));
+      ++seq;
+      pull_blocks(jb, 1);
+    }
+    CHECK(jb.stats().dropped == 2);
+  }
+
+  void test_jitter_short_excess_is_kept() {
+    // An excess shorter than 20 blocks (a burst) is not cut.
+    JitterBuffer jb(5);
+    for (std::uint16_t i = 0; i < 20; ++i) jb.push(block(i, 1, 1));
+    pull_blocks(jb, 10);  // 10 left: not above target + 5
+    std::uint16_t seq = 20;
+    for (int i = 0; i < 40; ++i) {
       jb.push(block(seq++, 1, 1));
       pull_blocks(jb, 1);
     }
     CHECK(jb.stats().dropped == 0);
-    jb.push(block(seq++, 1, 1));
-    pull_blocks(jb, 1);  // boundary 500
-    CHECK(jb.stats().dropped == 1);
   }
 
   void test_jitter_target() {
@@ -340,6 +361,7 @@ namespace {
     test_jitter_resets();
     test_jitter_overflow();
     test_jitter_drift();
+    test_jitter_short_excess_is_kept();
     test_jitter_target();
   }
 

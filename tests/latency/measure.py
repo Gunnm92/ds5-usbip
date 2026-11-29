@@ -54,7 +54,7 @@ def clock_offset(samples=200):
     return best
 
 
-def pulses(count, value, freq=160.0, burst_s=0.020):
+def pulses(count, value, freq=160.0, burst_s=0.020, bed=0):
     lead = int(0.5 * RATE)
     width = int(burst_s * RATE)
     off = struct.pack("<hhhh", 0, 0, 0, 0)
@@ -65,7 +65,17 @@ def pulses(count, value, freq=160.0, burst_s=0.020):
     for i in range(count):
         gap = int((0.45 + (i % 5) * 0.013) * RATE)
         frames += burst + off * (gap - width)
-    return bytes(frames + off * lead)
+    frames += off * lead
+    if bed:
+        # Continuous low-level 40 Hz tone under the detection threshold (500): the stream never goes silent.
+        out = bytearray(frames)
+        for i in range(len(out) // 8):
+            v = int(bed * math.sin(2 * math.pi * 40 * i / RATE))
+            a, b, c3, c4 = struct.unpack_from("<hhhh", out, i * 8)
+            if c3 == 0 and c4 == 0:
+                struct.pack_into("<hhhh", out, i * 8, a, b, v, v)
+        return bytes(out)
+    return bytes(frames)
 
 
 def dualsense_sink():
@@ -105,6 +115,7 @@ def main():
     ap.add_argument("--label", required=True, help="rtp, moonlight-nonary, moonlight-ll…")
     ap.add_argument("--count", type=int, default=20)
     ap.add_argument("--value", type=int, default=16000)
+    ap.add_argument("--bed", type=int, default=0, help="continuous tone under the threshold (e.g. 300): no silence between bursts")
     ap.add_argument("--out", default=os.path.join(HERE, "results"))
     args = ap.parse_args()
 
@@ -127,7 +138,7 @@ def main():
                     "-d", sink, "--format=s16le", "--rate=48000", "--channels=4",
                     "--channel-map=front-left,front-right,rear-left,rear-right",
                     "--volume=65536", "--latency-msec=10"],
-                   input=pulses(args.count, args.value), env=DOCKER_ENV, check=True)
+                   input=pulses(args.count, args.value, bed=args.bed), env=DOCKER_ENV, check=True)
 
     sent = read_events(sb)
     recv = read_events(ab)

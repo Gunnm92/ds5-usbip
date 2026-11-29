@@ -643,6 +643,15 @@ repli pour Moonlight officiel.
     régulière que le RTP (29 contre 71 ms). Le RTP + ds5-usbip-client
     reste le repli pour Moonlight officiel ; Moonlight Nonary d'origine
     non mesuré.
+  - **Optimisations du 29/11 (après-midi)** : plus d'envoi des silences sur les
+    deux voies (sunshine-ds `0007`, ds5-usbip `aeb080e`) : canal de contrôle au
+    repos ~22 paquets/s au lieu de ~1 200 ; choix de la voie sur la page
+    DualSense (`0008`, « Moonlight (auto) / RTP ») ; page réduite aux réglages
+    du serveur (`0006`, gain retiré : réglage du client). Tampon du client RTP
+    (0.1.3) : marge de débordement 15 ms, dérive corrigée d'1 bloc tous les
+    20 (au lieu de 500). Mesures (`measure.py`, `--bed 100` = flux continu) :
+    Moonlight 20/20 ~30 ms ; RTP salves 43,8 ms ; RTP continu 0.1.2 76-82 ms
+    (max 198) → 0.1.3 60/60 ~51 ms (max 54).
   - Pièges rencontrés : récepteur `ds5-usbip-client.service` arrêté (seul le
     tray tournait) ; `paused=1` resté dans `~/.config/ds5-usbip-client.conf` ;
     noyau Unraid sans usbmon ; USB/IP en `socketpair` (rien à renifler).

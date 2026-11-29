@@ -14,8 +14,11 @@ namespace ds5client {
     constexpr unsigned kMaxTargetMs = 200;
     constexpr int kMaxSeqJump = 1000;
     constexpr unsigned kDriftMarginMs = 5;
-    constexpr unsigned kOverflowMarginMs = 40;
-    constexpr unsigned kDriftBlocks = 500;
+    // Burst room above the target; beyond it the oldest blocks are dropped at once.
+    constexpr unsigned kOverflowMarginMs = 15;
+    // Fill above target + kDriftMarginMs: one 1 ms block is dropped every kDriftBlocks blocks (up to 50 ms/s),
+    // short holes instead of one long cut. A lasting excess is latency no burst explains (29/11: +35 ms).
+    constexpr unsigned kDriftBlocks = 20;
     // One block is one packet = 1 ms = 48 frames x 4 channels.
     constexpr std::size_t kSamplesPerMs = kFramesPerPacket * kOutChannels;
 
