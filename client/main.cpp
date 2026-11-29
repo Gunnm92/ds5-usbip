@@ -43,7 +43,7 @@ namespace {
 
   using namespace ds5client;
 
-  constexpr const char *kVersion = "0.1.1";
+  constexpr const char *kVersion = "0.1.2";
   constexpr unsigned kDefaultPort = 46100;
   // A packet received in the last 2 s means "receiving": otherwise the output pauses.
   constexpr std::int64_t kReceivingMs = 2000;

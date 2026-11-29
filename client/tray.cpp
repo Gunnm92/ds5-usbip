@@ -1051,12 +1051,13 @@ Snapshot Tray::make_snapshot() const {
   }
 
   const JitterStats &j = status->jitter;
-  if (status->paused) {
+  // Gray also when the controller is off (the DS5Dongle leaves USB with it).
+  if (!status->device_found) {
+    s.tone = Tone::Gray;
+    s.status_line = "Manette éteinte ou débranchée";
+  } else if (status->paused) {
     s.tone = Tone::Orange;
     s.status_line = "En pause";
-  } else if (!status->device_found) {
-    s.tone = Tone::Orange;
-    s.status_line = "En attente de la manette";
   } else if (j.playing) {
     s.tone = Tone::Green;
     s.status_line = "Manette : " + status->device + " — flux " + std::to_string(j.channels) + " canaux";
