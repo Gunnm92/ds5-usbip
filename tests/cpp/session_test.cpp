@@ -431,7 +431,8 @@ namespace {
     check(sender.gain() == 1.5F, "gain reload: gain= line read by set_gain");
 
     check(write_text_atomically(path, "3\n"), "gain reload: plain number written");
-    const Bytes pcm(384, 0);
+    Bytes pcm(384, 0);
+    pcm[4] = 1;  // a non-zero haptic sample: silence is not sent
     sender.send(pcm);  // the first send reloads the file: the last check is the epoch
     check(sender.gain() == 3.0F, "gain reload: plain number read on send");
     check(sender.packets() == 1, "gain reload: one RTP packet counted");
@@ -440,6 +441,63 @@ namespace {
     sender.send(pcm);  // within the same second: no reload yet
     check(sender.gain() == 3.0F, "gain reload: no reload before one second");
     static_cast<void>(std::remove(path.c_str()));
+  }
+
+  /** @brief Receives the RTP packets waiting on @p fd; returns their sequence numbers. */
+  std::vector<std::uint16_t> drain_rtp(int fd) {
+    std::vector<std::uint16_t> seqs;
+    std::array<std::uint8_t, 2048> buf {};
+    for (;;) {
+      const auto n = ::recv(fd, buf.data(), buf.size(), MSG_DONTWAIT);
+      if (n < 12) {
+        return seqs;
+      }
+      seqs.push_back(static_cast<std::uint16_t>(buf[2] << 8 | buf[3]));
+    }
+  }
+
+  void test_silence_not_sent() {
+    const int rx = ::socket(AF_INET, SOCK_DGRAM, 0);
+    sockaddr_in addr {};
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(46197);
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    check(rx >= 0 && ::bind(rx, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) == 0, "silence: receiver bound");
+    HapticsRtpSender sender;
+    check(sender.set_destination("127.0.0.1:46197"), "silence: destination accepted");
+    const Bytes zeros(384, 0);
+    Bytes sound(384, 0);
+    sound[4] = 7;  // channel 3 of the first frame
+
+    sender.send(zeros);
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    check(drain_rtp(rx).empty(), "silence: nothing sent before any sound");
+
+    sender.send(sound);
+    sender.send(zeros);  // within the 100 ms hold: still sent
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    auto seqs = drain_rtp(rx);
+    check(seqs.size() == 2, "silence: the sound and the tail within 100 ms are sent");
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(120));
+    sender.send(zeros);
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    check(drain_rtp(rx).empty(), "silence: zero block after the hold not sent");
+    check(sender.packets() == 2, "silence: suppressed blocks are not counted as sent");
+
+    sender.send(sound);
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    const auto resumed = drain_rtp(rx);
+    check(resumed.size() == 1 && seqs.size() == 2 && resumed[0] == static_cast<std::uint16_t>(seqs[1] + 1), "silence: sequence stays contiguous after a pause");
+
+    sender.set_channels(2);
+    Bytes speaker_only(384, 0);
+    speaker_only[0] = 9;  // channel 1: not sent in 2-channel mode
+    std::this_thread::sleep_for(std::chrono::milliseconds(120));
+    sender.send(speaker_only);
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    check(drain_rtp(rx).empty(), "silence: 2 channels, speaker-only sound does not count as sound");
+    ::close(rx);
   }
 
   void test_haptics_settings() {
@@ -489,6 +547,7 @@ int main() {
   test_vhci();
   test_haptics_settings();
   test_gain_file_reload();
+  test_silence_not_sent();
   std::printf("\n%d echec(s)\n", g_failures);
   return g_failures ? 1 : 0;
 }

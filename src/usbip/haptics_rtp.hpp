@@ -95,6 +95,7 @@ namespace ds5usbip {
     /**
      * @brief Sends one isochronous output packet (S16_LE, 4 interleaved channels);
      * only channels 2 and 3 are sent. Non-blocking: packets are dropped on error.
+     * Silence is not sent 100 ms after the last non-zero sample of the sent channels.
      */
     void send(std::span<const std::uint8_t> pcm4ch);
 
@@ -118,6 +119,10 @@ namespace ds5usbip {
     std::atomic<std::uint64_t> packets_ {0};
     std::atomic<float> gain_ {1.0f};
     unsigned channels_ = 2;
+    /** @brief Zero blocks keep being sent for this long after the last non-zero sample. */
+    static constexpr std::chrono::milliseconds kSilenceHold {100};
+    std::chrono::steady_clock::time_point last_sound_ {};  ///< Last block with a non-zero sent sample.
+    bool heard_ = false;  ///< A non-zero sent sample has been seen.
     std::string gain_file_;
     std::chrono::steady_clock::time_point last_gain_check_ {};
 

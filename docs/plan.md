@@ -566,8 +566,10 @@ bind RTSP server to port 48010 ». Un seul des deux à la fois.
 1. SteamBox : commits poussés (22/11).
 2. Registre : réglé le 22/11 (`--insecure-registry=10.1.1.1:5003` dans
    `/boot/config/docker.cfg`, modèle sur `10.1.1.1:5003/steambox:latest`).
-3. Fichier `go` d'Unraid : `modprobe vhci-hcd snd-usb-audio` avant Docker
-   (sans vhci-hcd, le montage manque et SteamBox ne démarre pas).
+3. Démarrage d'Unraid : script User Scripts `steambox-vhci` (« At Startup of
+   Array ») : `modprobe vhci-hcd snd-usb-audio` puis `docker start SteamBox`,
+   auto-start de SteamBox désactivé (fait le 29/11, sans toucher au `go`).
+   Sans vhci-hcd, le montage manque et SteamBox ne démarre pas.
 4. AIBox : intégration faite dans son projet (22/11), latence comprise
    (23/11). Config client retirée de ce dépôt (`client/`, `docs/aibox.md`,
    voir l'historique git) : AIBox la porte.

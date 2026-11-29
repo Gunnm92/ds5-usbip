@@ -245,6 +245,23 @@ namespace ds5usbip {
     if (!frames) {
       return;
     }
+    // Silence is not sent once 100 ms have passed since the last non-zero sample of the sent channels:
+    // the receiver plays silence on underrun anyway. The sequence stays contiguous, the timestamp moves on.
+    const unsigned first = channels_ == 4 ? 0 : 2;
+    const auto now = std::chrono::steady_clock::now();
+    bool sound = false;
+    for (std::size_t f = 0; f < frames && !sound; ++f) {
+      for (unsigned c = first; c < 4; ++c) {
+        sound = sound || pcm4ch[f * kInFrame + 2 * c] != 0 || pcm4ch[f * kInFrame + 2 * c + 1] != 0;
+      }
+    }
+    if (sound) {
+      last_sound_ = now;
+      heard_ = true;
+    } else if (!heard_ || now - last_sound_ > kSilenceHold) {
+      timestamp_ += static_cast<std::uint32_t>(frames);
+      return;
+    }
     const std::size_t out_frame = channels_ * 2;
     std::vector<std::uint8_t> pkt(12 + frames * out_frame);
     pkt[0] = 0x80;  // version 2
@@ -255,14 +272,12 @@ namespace ds5usbip {
       pkt[4 + i] = static_cast<std::uint8_t>(timestamp_ >> (24 - 8 * i));
       pkt[8 + i] = static_cast<std::uint8_t>(ssrc_ >> (24 - 8 * i));
     }
-    const auto now = std::chrono::steady_clock::now();
     if (now - last_gain_check_ >= std::chrono::seconds(1)) {
       last_gain_check_ = now;
       reload_gain();
     }
     // S16_LE -> S16_BE. 2 channels: haptics (input channels 2-3) with gain.
     // 4 channels: speaker (0-1) unchanged, then haptics (2-3) with gain.
-    const unsigned first = channels_ == 4 ? 0 : 2;
     const float gain = gain_.load(std::memory_order_relaxed);
     for (std::size_t f = 0; f < frames; ++f) {
       const std::uint8_t *in = pcm4ch.data() + f * kInFrame;
