@@ -605,7 +605,8 @@ repli pour Moonlight officiel.
   forwarding … haptics=true speaker=true »), haptiques (God of War) et
   haut-parleur (FC 27) joués par le dongle ; délai ressenti avec les tampons
   d'origine de Nonary.
-- [ ] **Comparer les deux voies et n'en garder qu'une** (impression du
+- [x] **Comparer les deux voies et n'en garder qu'une** (décision du 29/11 :
+  on garde Moonlight `ds5-low-latency`, à optimiser côté Sunshine et client) (impression du
   29/11, déjà avec le client `ds5-low-latency` et le serveur à 1 ms : la voie
   Moonlight n'est pas plus rapide que le RTP). Même mesure
   pour les deux, sur le même jeu et la même manette (dongle) :
@@ -620,6 +621,29 @@ repli pour Moonlight officiel.
   3. Robustesse : pertes, craquements, reprise après coupure Wi-Fi/réseau.
   Configurations : RTP (ds5-usbip-client, tampon 20 ms) ; Moonlight Nonary
   d'origine ; Moonlight `ds5-low-latency` (3 ms / 8 ms) + serveur 1 ms.
+  **Mesure du 29/11** (`tests/latency/measure.py`, salves synthétiques de
+  20 ms à 160 Hz sur les canaux 3-4 ; départ : monitor de la sortie DualSense
+  de SteamBox ; arrivée : usbmon du dongle sur AIBox ; absolu ±12 ms, écart
+  entre voies fiable) :
+  - RTP (Moonlight officiel + ds5-usbip-client, `latency_ms=10`) : 120/120
+    salves, médiane ~71 ms (63-80, écart-type 5,7).
+  - Moonlight `ds5-low-latency` : 8/60 salves seulement ; celles qui passent
+    arrivent en ~27-30 ms. Le client n'écrit presque rien (41 ms de son pour
+    3 essais) : les blocs ne lui parviennent pas. Piste : haptiques envoyées
+    en ENet non fiable (canal 8), que le *packet throttle* d'ENet jette au
+    hasard quand le RTT varie ; le RTP contourne ENet.
+  - **Corrigé** par sunshine-ds `0005` (`enet_peer_throttle_configure(peer,
+    5000, 2, 0)` à la connexion : plus de décélération du throttle) ; build
+    local remplacé à chaud dans SteamBox (ancien binaire :
+    `/usr/bin/sunshine.pre-0005`). Moonlight `ds5-low-latency` : 60/60
+    salves, médiane ~29 ms (22-32, écart-type ~2 ms).
+  - **Verdict** : la voie Moonlight est plus rapide d'environ 42 ms et plus
+    régulière que le RTP (29 contre 71 ms). Le RTP + ds5-usbip-client
+    reste le repli pour Moonlight officiel ; Moonlight Nonary d'origine
+    non mesuré.
+  - Pièges rencontrés : récepteur `ds5-usbip-client.service` arrêté (seul le
+    tray tournait) ; `paused=1` resté dans `~/.config/ds5-usbip-client.conf` ;
+    noyau Unraid sans usbmon ; USB/IP en `socketpair` (rien à renifler).
 - [ ] **Réglages perdus en voie Moonlight** (le tray de ds5-usbip-client ne
   s'applique plus) : latence (codée en dur dans le client), volume du
   haut-parleur, test de vibration, pause. L'intensité reste réglable par la
