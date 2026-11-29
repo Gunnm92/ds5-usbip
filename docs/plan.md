@@ -606,7 +606,8 @@ repli pour Moonlight officiel.
   haut-parleur (FC 27) joués par le dongle ; délai ressenti avec les tampons
   d'origine de Nonary.
 - [ ] **Comparer les deux voies et n'en garder qu'une** (impression du
-  29/11 : la voie Moonlight n'est pas plus rapide que le RTP). Même mesure
+  29/11, déjà avec le client `ds5-low-latency` et le serveur à 1 ms : la voie
+  Moonlight n'est pas plus rapide que le RTP). Même mesure
   pour les deux, sur le même jeu et la même manette (dongle) :
   1. Délai de bout en bout : impulsion jouée sur la sortie DualSense de
      SteamBox (`pw-play` d'un clic sur canal 3) → instant où AIBox écrit
