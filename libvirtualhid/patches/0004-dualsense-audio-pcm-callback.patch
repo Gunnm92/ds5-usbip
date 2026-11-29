@@ -1,0 +1,65 @@
+diff --git a/src/include/libvirtualhid/types.hpp b/src/include/libvirtualhid/types.hpp
+index 114a6a6..b917095 100644
+--- a/src/include/libvirtualhid/types.hpp
++++ b/src/include/libvirtualhid/types.hpp
+@@ -10,6 +10,7 @@
+ #include <cstdint>
+ #include <functional>
+ #include <optional>
++#include <span>
+ #include <string>
+ #include <vector>
+ 
+@@ -431,6 +432,17 @@ namespace lvh {
+ 
+     /** @brief Haptics RTP destination "ip:port" chosen by the host application (e.g. the streaming client's address); empty = environment fallback. */
+     std::string haptics_destination;
++
++    /**
++     * @brief Receives the emulated controller's audio output (USB/IP DualSense only).
++     *
++     * Called once per 1 ms isochronous packet with 48 frames of 4 interleaved
++     * channels (FL FR RL RR: speaker left/right, haptics left/right), native-endian
++     * signed 16-bit, on the USB/IP session thread. It must copy and return at once:
++     * blocking stalls the emulated device. Empty = not called. Independent of the
++     * RTP sender (haptics_destination), which keeps working when both are set.
++     */
++    std::function<void(std::span<const std::int16_t>)> audio_pcm;
+   };
+ 
+   /**
+diff --git a/src/platform/linux/uhid_backend.cpp b/src/platform/linux/uhid_backend.cpp
+index 3c6afad..4f6757d 100644
+--- a/src/platform/linux/uhid_backend.cpp
++++ b/src/platform/linux/uhid_backend.cpp
+@@ -4025,6 +4025,13 @@ namespace lvh::detail {
+           if (haptics_) {
+             haptics_->send(pcm);
+           }
++          if (audio_pcm_) {
++            // Copy into aligned samples: the URB buffer has no alignment guarantee.
++            std::array<std::int16_t, 48 * 4> samples {};
++            const std::size_t count = std::min(samples.size(), pcm.size() / sizeof(std::int16_t));
++            std::memcpy(samples.data(), pcm.data(), count * sizeof(std::int16_t));
++            audio_pcm_(std::span<const std::int16_t>(samples.data(), count));
++          }
+         };
+         callbacks.closed = [this] {
+           peer_closed_ = true;
+@@ -4121,6 +4128,7 @@ namespace lvh::detail {
+        * @param options Creation options carrying the host's haptics destination.
+        */
+       void configure_haptics(const CreateGamepadOptions &options) {
++        audio_pcm_ = options.metadata.audio_pcm;
+         const auto settings_path = environment_string(dualsense_settings_env).value_or(std::string {});
+         const auto settings = settings_path.empty() ? ds5usbip::HapticsSettings {} : ds5usbip::load_haptics_settings(settings_path);
+ 
+@@ -4379,6 +4387,8 @@ namespace lvh::detail {
+       std::deque<std::vector<std::uint8_t>> output_queue_;
+       std::size_t dropped_output_reports_ = 0;
+       std::unique_ptr<ds5usbip::HapticsRtpSender> haptics_;
++      /** @brief Host callback for the audio output blocks (metadata.audio_pcm); set before the session starts. */
++      std::function<void(std::span<const std::int16_t>)> audio_pcm_;
+       std::string haptics_destination_;
+       unsigned haptics_channels_ = 2;
+       float configured_gain_ = 1.0F;
