@@ -664,8 +664,13 @@ repli pour Moonlight officiel.
 - [ ] Publier : sunshine-ds (fusion de `moonlight-pcm`, release), ds5-usbip
   (fusion de `moonlight-pcm`), image SteamBox. Remplacement à chaud : refaire
   `setcap 'cap_sys_nice,cap_sys_admin+ep'` sur `/usr/bin/sunshine`.
-- [ ] AIBox : la règle WirePlumber du dongle (`session.suspend-timeout-seconds
+- [x] AIBox : la règle WirePlumber du dongle (`session.suspend-timeout-seconds
   = 0`) garde la carte ouverte ; le client de Nonary ouvre `hw:` en direct.
+  Réglé le 29/11 par `~/.config/wireplumber/wireplumber.conf.d/53-ds5dongle-suspend.conf`
+  (home persistant : `node.always-process = false`, veille après 3 s) : RTP
+  20/20 à 44 ms, puis carte fermée ; Moonlight 20/20 à 29 ms, profil `pro-audio`
+  inchangé. À reporter dans le dépôt AIBox (règle `51-ds5dongle.conf`, écrite
+  pour l'ancien loopback). Ancienne consigne :
   Choisir : profil de la carte sur « off » quand Moonlight joue, ou règle
   retirée (dépôt AIBox). Pendant l'essai : `pactl set-card-profile
   alsa_card.usb-Sony_Interactive_Entertainment_DualSense_Wireless_Controller-00 off`.
