@@ -605,8 +605,26 @@ repli pour Moonlight officiel.
   forwarding … haptics=true speaker=true »), haptiques (God of War) et
   haut-parleur (FC 27) joués par le dongle ; délai ressenti avec les tampons
   d'origine de Nonary.
-- [ ] Mesurer le délai avec le client `ds5-low-latency` + serveur 1 ms ;
-  ajuster (amorçage 3 ms, ALSA 8 ms) si craquements.
+- [ ] **Comparer les deux voies et n'en garder qu'une** (impression du
+  29/11 : la voie Moonlight n'est pas plus rapide que le RTP). Même mesure
+  pour les deux, sur le même jeu et la même manette (dongle) :
+  1. Délai de bout en bout : impulsion jouée sur la sortie DualSense de
+     SteamBox (`pw-play` d'un clic sur canal 3) → instant où AIBox écrit
+     l'échantillon non nul vers le dongle (voie RTP : `pw-record` sur
+     `ds5_dongle_sink` ; voie Moonlight : `trigger_time` / position du
+     tampon de `/proc/asound/cardN/pcm0p/sub0/status`). Horloges : décalage
+     SteamBox ↔ AIBox mesuré au moment de l'essai (aller-retour ssh /
+     `chronyc tracking`), sinon mesure relative d'une salve de 20 impulsions.
+  2. Ressenti en jeu (God of War, F1 25) : haptiques et haut-parleur.
+  3. Robustesse : pertes, craquements, reprise après coupure Wi-Fi/réseau.
+  Configurations : RTP (ds5-usbip-client, tampon 20 ms) ; Moonlight Nonary
+  d'origine ; Moonlight `ds5-low-latency` (3 ms / 8 ms) + serveur 1 ms.
+- [ ] **Réglages perdus en voie Moonlight** (le tray de ds5-usbip-client ne
+  s'applique plus) : latence (codée en dur dans le client), volume du
+  haut-parleur, test de vibration, pause. L'intensité reste réglable par la
+  page DualSense de Sunshine (gain appliqué côté serveur). Si la voie
+  Moonlight est gardée : remettre ces réglages (page DualSense côté serveur
+  et/ou réglages du fork client).
 - [ ] Publier : sunshine-ds (fusion de `moonlight-pcm`, release), ds5-usbip
   (fusion de `moonlight-pcm`), image SteamBox. Remplacement à chaud : refaire
   `setcap 'cap_sys_nice,cap_sys_admin+ep'` sur `/usr/bin/sunshine`.
