@@ -666,11 +666,13 @@ repli pour Moonlight officiel.
   `setcap 'cap_sys_nice,cap_sys_admin+ep'` sur `/usr/bin/sunshine`.
 - [x] AIBox : la règle WirePlumber du dongle (`session.suspend-timeout-seconds
   = 0`) garde la carte ouverte ; le client de Nonary ouvre `hw:` en direct.
-  Réglé le 29/11 par `~/.config/wireplumber/wireplumber.conf.d/53-ds5dongle-suspend.conf`
-  (home persistant : `node.always-process = false`, veille après 3 s) : RTP
+  Réglé le 29/11 : sortie du dongle mise en veille quand rien ne joue
+  (`node.always-process = false`, veille après 3 s ; essai validé par une règle
+  dans le home, depuis retirée : l'utilisateur enlève always-process et
+  suspend-timeout de `51-ds5dongle.conf` dans l'image AIBox) : RTP
   20/20 à 44 ms, puis carte fermée ; Moonlight 20/20 à 29 ms, profil `pro-audio`
-  inchangé. À reporter dans le dépôt AIBox (règle `51-ds5dongle.conf`, écrite
-  pour l'ancien loopback). Ancienne consigne :
+  inchangé. Garder le reste de `51-ds5dongle.conf` (nom `ds5_dongle_sink`,
+  micro désactivé, volume 1.0). Ancienne consigne :
   Choisir : profil de la carte sur « off » quand Moonlight joue, ou règle
   retirée (dépôt AIBox). Pendant l'essai : `pactl set-card-profile
   alsa_card.usb-Sony_Interactive_Entertainment_DualSense_Wireless_Controller-00 off`.
