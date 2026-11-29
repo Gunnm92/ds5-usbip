@@ -587,6 +587,50 @@ bind RTSP server to port 48010 ». Un seul des deux à la fois.
    par ex. « Emplacement USB (vhci) ».
 9. App compagnon (`docs/parametres.md`).
 
+### Son de la manette dans la session Moonlight (29/11)
+
+Haptiques et haut-parleur passent dans la connexion Moonlight au lieu du RTP,
+au format de Vibepollo / Nonary (`0x5601` haptiques, `0x5602` haut-parleur,
+ENet canal 8, non fiable, chiffré). Client : moonlight-qt de Nonary (USB
+direct en ALSA, ou Bluetooth), fork `Gunnm92/moonlight-qt` branche
+`ds5-low-latency` (tampons réduits). Le RTP + ds5-usbip-client reste le
+repli pour Moonlight officiel.
+
+- [x] libvirtualhid `0004` : rappel `audio_pcm` (blocs de 1 ms), branche
+  `moonlight-pcm` de ce dépôt.
+- [x] sunshine-ds `0004` (branche locale `moonlight-pcm`) : code repris de
+  Vibepollo, haptiques en blocs de 1 ms avec le gain de la page DualSense,
+  boucle de contrôle à 1 ms, haut-parleur en blocs de 240 trames.
+- [x] Validé sur SteamBox + AIBox : négociation (« DualSense audio
+  forwarding … haptics=true speaker=true »), haptiques (God of War) et
+  haut-parleur (FC 27) joués par le dongle ; délai ressenti avec les tampons
+  d'origine de Nonary.
+- [ ] Mesurer le délai avec le client `ds5-low-latency` + serveur 1 ms ;
+  ajuster (amorçage 3 ms, ALSA 8 ms) si craquements.
+- [ ] Publier : sunshine-ds (fusion de `moonlight-pcm`, release), ds5-usbip
+  (fusion de `moonlight-pcm`), image SteamBox. Remplacement à chaud : refaire
+  `setcap 'cap_sys_nice,cap_sys_admin+ep'` sur `/usr/bin/sunshine`.
+- [ ] AIBox : la règle WirePlumber du dongle (`session.suspend-timeout-seconds
+  = 0`) garde la carte ouverte ; le client de Nonary ouvre `hw:` en direct.
+  Choisir : profil de la carte sur « off » quand Moonlight joue, ou règle
+  retirée (dépôt AIBox). Pendant l'essai : `pactl set-card-profile
+  alsa_card.usb-Sony_Interactive_Entertainment_DualSense_Wireless_Controller-00 off`.
+- [ ] ds5-usbip-client : la pause doit libérer la carte (détruire le flux
+  PipeWire, pas `pw_stream_set_active(false)`), sinon il bloque les clients
+  qui ouvrent la carte en direct.
+- [ ] Trier les 38 remarques clang-tidy du build sunshine-ds (`input.cpp`,
+  `common.h`, `test_input.cpp`).
+- [ ] Repris de la doc Vibepollo (`docs/linux/playstation-controllers.md`) :
+  vérifier la version de firmware à l'offset 44 du rapport (≥ `0x0390`, sinon
+  `libScePad.dll` ignore gâchettes et vibrations) ; essayer
+  `PROTON_KEEP_SONY_AUDIO_ENDPOINT_VISIBLE=1 PROTON_SONY_WINDOWS_DEVICE_NAMES=1`
+  sur STAR WARS: Galactic Racer (aucun son envoyé à la DualSense) ;
+  émulation DualShock 4 si besoin.
+- [ ] PyroWave (`docs/linux/pyrowave.md`, codec par ondelettes sur GPU,
+  décodé par le client de Nonary) : étude à part (capture KMS en DMA-BUF
+  importable par Vulkan sur NVIDIA, encodeur et négociation à reprendre de
+  Vibepollo), estimation avant de coder.
+
 ### Phase 3 — mise en production
 
 - Service s6 dans SteamBox (démarrage avec une session Moonlight, arrêt à la
