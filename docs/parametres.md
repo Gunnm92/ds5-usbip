@@ -61,8 +61,8 @@ utile en mode PipeWire (`install --latency-rule`).
 
 ### Client Moonlight (`ds5-low-latency`, voie Moonlight)
 
-Paramètres > Entrées et manettes > « DualSense » (visible quand une DualSense
-est branchée), appliqués à la session suivante :
+Paramètres > Entrées et manettes > « DualSense » (grisée sans DualSense
+branchée), appliqués à la session suivante :
 
 | Réglage | Clé (QSettings) | Défaut | Plage | Effet |
 |---|---|---|---|---|

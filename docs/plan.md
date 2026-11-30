@@ -656,8 +656,8 @@ repli pour Moonlight officiel.
     tray tournait) ; `paused=1` resté dans `~/.config/ds5-usbip-client.conf` ;
     noyau Unraid sans usbmon ; USB/IP en `socketpair` (rien à renifler).
 - [x] **Réglages de la manette côté client** (30/11, fork moonlight-qt
-  `ds5-low-latency`) : section « DualSense » des paramètres, visible quand une
-  DualSense est branchée ; intensité des haptiques (coupées, ×0,5 à ×4), volume
+  `ds5-low-latency`) : section « DualSense » des paramètres, grisée sans
+  DualSense branchée (curseurs, release `v6.2.0-ds5.3`) ; intensité des haptiques (coupées, ×0,5 à ×4), volume
   du haut-parleur (muet, 25-100 %), force des gâchettes adaptatives (0-150 %,
   mise à l'échelle par mode d'effet). Appliqués à la session suivante.
   Reste à valider en direct (F1 25, FC 27) après la release du fork.
