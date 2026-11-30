@@ -655,7 +655,13 @@ repli pour Moonlight officiel.
   - Pièges rencontrés : récepteur `ds5-usbip-client.service` arrêté (seul le
     tray tournait) ; `paused=1` resté dans `~/.config/ds5-usbip-client.conf` ;
     noyau Unraid sans usbmon ; USB/IP en `socketpair` (rien à renifler).
-- [ ] **Réglages perdus en voie Moonlight** (le tray de ds5-usbip-client ne
+- [x] **Réglages de la manette côté client** (30/11, fork moonlight-qt
+  `ds5-low-latency`) : section « DualSense » des paramètres, visible quand une
+  DualSense est branchée ; intensité des haptiques (coupées, ×0,5 à ×4), volume
+  du haut-parleur (muet, 25-100 %), force des gâchettes adaptatives (0-150 %,
+  mise à l'échelle par mode d'effet). Appliqués à la session suivante.
+  Reste à valider en direct (F1 25, FC 27) après la release du fork.
+- [ ] **Réglages perdus en voie Moonlight** (reste : latence, pause) (le tray de ds5-usbip-client ne
   s'applique plus) : latence (codée en dur dans le client), volume du
   haut-parleur, test de vibration, pause. L'intensité reste réglable par la
   page DualSense de Sunshine (gain appliqué côté serveur). Si la voie

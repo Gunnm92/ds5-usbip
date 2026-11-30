@@ -59,6 +59,17 @@ Plus de réglage du nombre de canaux, de `audio.position` ni du nom de sortie :
 déduits des paquets et de l'identifiant USB. La règle des blocs de 128 reste
 utile en mode PipeWire (`install --latency-rule`).
 
+### Client Moonlight (`ds5-low-latency`, voie Moonlight)
+
+Paramètres > Entrées et manettes > « DualSense » (visible quand une DualSense
+est branchée), appliqués à la session suivante :
+
+| Réglage | Clé (QSettings) | Défaut | Plage | Effet |
+|---|---|---|---|---|
+| Intensité des haptiques | `dualsensehapticsgain` | 100 | 0 (coupées), 50 – 400 | gain sur les actionneurs, écrêtage doux comme le serveur ; coupées = la vibration classique reste |
+| Volume du haut-parleur | `dualsensespeakervolume` | 100 | 0 / 25 / 50 / 75 / 100 | linéaire ; muet = blocs ignorés |
+| Force des gâchettes | `dualsensetriggerstrength` | 100 | 0 – 150 | forces de chaque mode d'effet (0x01-0x27) mises à l'échelle et bornées ; 0 = effet « off » |
+
 ### Ancienne config d'AIBox (avant le client)
 
 Config portée par le dépôt AIBox depuis le 23/11 : récepteur dans
