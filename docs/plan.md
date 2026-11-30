@@ -660,7 +660,7 @@ repli pour Moonlight officiel.
   DualSense branchée (curseurs, release `v6.2.0-ds5.3`) ; intensité des haptiques (coupées, ×0,5 à ×4), volume
   du haut-parleur (muet, 25-100 %), force des gâchettes adaptatives (0-150 %,
   mise à l'échelle par mode d'effet). Appliqués à la session suivante.
-  Reste à valider en direct (F1 25, FC 27) après la release du fork.
+  Validé en direct par l'utilisateur le 30/11 (`v6.2.0-ds5.3` sur AIBox).
 - [ ] **Réglages perdus en voie Moonlight** (reste : latence, pause) (le tray de ds5-usbip-client ne
   s'applique plus) : latence (codée en dur dans le client), volume du
   haut-parleur, test de vibration, pause. L'intensité reste réglable par la
