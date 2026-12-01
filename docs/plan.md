@@ -691,6 +691,16 @@ repli pour Moonlight officiel.
   Moonlight et la refermer après ~2 s sans bloc (sinon la voie RTP forcée
   ne peut pas jouer : le client tient la carte). Puis réglages de la manette
   côté client (gain des haptiques, volume du haut-parleur, force des vibrations).
+- [x] **Capture KMS au changement d'image** (sunshine-ds `0009`, 01/12) : la
+  capture VRR de Vibepollo exige son module noyau `vibeshine_drm` (refusé) ;
+  l'attente de vblank DRM est refusée par nvidia-drm 620 à un client non maître
+  (EOPNOTSUPP, sonde du 30/11). À la place : framebuffer du plan capturé relu
+  toutes les 0,5 ms, capture dès qu'il change, sur une grille d'une image du
+  flux. Mesuré (flux 100 i/s, menu Steam à 60 i/s puis STAR WARS Galactic Racer
+  à 33-52 i/s) : nouvelle image capturée ~0,25 ms après son affichage au lieu
+  de 3,8-5,5 ms ; plus d'arrêts du jeu ressentis. Binaire remplacé à chaud dans
+  SteamBox (ancien : `/usr/bin/sunshine.pre-0009`). `SUNSHINE_KMS_PACING=timer`
+  pour revenir au minuteur.
 - [ ] Trier les 38 remarques clang-tidy du build sunshine-ds (`input.cpp`,
   `common.h`, `test_input.cpp`).
 - [ ] Repris de la doc Vibepollo (`docs/linux/playstation-controllers.md`) :
