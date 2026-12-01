@@ -16,6 +16,7 @@ open (RTP: ds5-usbip-client; Moonlight: moonlight-qt Nonary / ds5-low-latency):
 """
 import argparse
 import json
+import re
 import math
 import os
 import statistics
@@ -30,6 +31,11 @@ DOCKER_ENV = dict(os.environ, DOCKER_HOST="tcp://docker-socket-proxy:2375")
 for k in ("DOCKER_TLS_VERIFY", "DOCKER_CERT_PATH"):
     DOCKER_ENV.pop(k, None)
 STEAMBOX = "SteamBox"
+# moonshine-ds test container: its own Pulse server, the test DualSense sink, the burst probe
+# (MOONSHINE_DS_PROBE) as departure.
+MOONSHINE = "moonshine-test"
+MOONSHINE_PULSE = "unix:/run/user/99/moonshine/pulse/native"
+MOONSHINE_SINK = "alsa_output.usb-Sony_Interactive_Entertainment_DualSense_Wireless_Controller-00.analog-surround-40"
 USER_ENV = ["-u", "99", "-e", "XDG_RUNTIME_DIR=/run/user/99"]
 RATE = 48000
 
@@ -117,7 +123,11 @@ def main():
     ap.add_argument("--value", type=int, default=16000)
     ap.add_argument("--bed", type=int, default=0, help="continuous tone under the threshold (e.g. 300): no silence between bursts")
     ap.add_argument("--out", default=os.path.join(HERE, "results"))
+    ap.add_argument("--target", choices=["steambox", "moonshine"], default="steambox",
+                    help="moonshine: moonshine-ds test container, departure = Moonshine's burst probe")
     args = ap.parse_args()
+    if args.target == "moonshine":
+        return main_moonshine(args)
 
     sink = dualsense_sink()
     off0, rtt0 = clock_offset()
@@ -143,6 +153,10 @@ def main():
     sent = read_events(sb)
     recv = read_events(ab)
     off1, rtt1 = clock_offset()
+    return report(args, sent, recv, off0, rtt0, off1, rtt1, sb_info, ab_info)
+
+
+def report(args, sent, recv, off0, rtt0, off1, rtt1, sb_info, ab_info):
     offset = (off0 + off1) / 2
     print("Unraid:  ", " ".join(sb_info))
     print("AIBox:   ", " ".join(ab_info))
@@ -176,6 +190,37 @@ def main():
     with open(path, "w") as f:
         json.dump(result, f, indent=1)
     print("saved", path)
+
+
+def moonshine_departures(since):
+    """Burst starts logged by Moonshine's probe since `since` (unix time)."""
+    out = subprocess.run(["docker", "logs", "--since", f"{since:.3f}", MOONSHINE],
+                         env=DOCKER_ENV, capture_output=True, text=True).stdout
+    out += subprocess.run(["docker", "logs", "--since", f"{since:.3f}", MOONSHINE],
+                          env=DOCKER_ENV, capture_output=True, text=True).stderr
+    return [{"t": float(m)} for m in re.findall(r"probe burst t=([0-9.]+)", out)]
+
+
+def main_moonshine(args):
+    off0, rtt0 = clock_offset()
+    print(f"moonshine sink; offset AIBox {off0:+.4f} s (rtt {rtt0*1e3:.2f} ms)")
+    duration = ["--duration", str(0.5 + args.count * 0.48 + 3.5)]
+    ab, ab_ready, ab_info = start_probe(
+        ["ssh", "aibox", "sudo", "python3", "-"],
+        os.path.join(HERE, "usbmon_pulses.py"), duration)
+    if not ab_ready.wait(30):
+        sys.exit("probe not ready: " + " ".join(ab_info))
+    time.sleep(0.5)
+    start = time.time()
+    subprocess.run(["docker", "exec", "-i", *USER_ENV, "-e", f"PULSE_SERVER={MOONSHINE_PULSE}", MOONSHINE,
+                    "pacat", "--raw", "-d", MOONSHINE_SINK, "--format=s16le", "--rate=48000",
+                    "--channels=4", "--channel-map=front-left,front-right,rear-left,rear-right",
+                    "--volume=65536", "--latency-msec=10"],
+                   input=pulses(args.count, args.value, bed=args.bed), env=DOCKER_ENV, check=True)
+    recv = read_events(ab)
+    sent = moonshine_departures(start - 1)
+    off1, rtt1 = clock_offset()
+    return report(args, sent, recv, off0, rtt0, off1, rtt1, ["moonshine probe"], ab_info)
 
 
 if __name__ == "__main__":
