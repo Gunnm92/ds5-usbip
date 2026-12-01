@@ -765,3 +765,13 @@ repli pour Moonlight officiel.
 - vds (alternative par module noyau) : <https://github.com/hurryman2212/vds>
 - Protocole USB/IP : documentation du noyau Linux,
   `Documentation/usb/usbip_protocol.rst`.
+
+## Suite : moonshine-ds (01/12)
+
+Décision : remplacer sunshine-ds par **moonshine-ds** (fork de Moonshine,
+`/config/workspace/moonshine-ds`, branche `dualsense`). Le backend USB/IP de ce
+dépôt y est porté en Rust (crate `ds5-usbip`) ; ce dépôt devient la référence
+figée. Fait le 01/12 : DualSense USB/IP dans Moonshine, haptiques HD par la
+session Moonlight, médiane 21,2 ms (`tests/latency/measure.py --target
+moonshine`) contre ~29 ms pour sunshine-ds. Suivi : `docs/plan.md` de
+moonshine-ds.
