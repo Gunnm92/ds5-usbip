@@ -60,7 +60,7 @@ def clock_offset(samples=200):
     return best
 
 
-def pulses(count, value, freq=160.0, burst_s=0.020, bed=0):
+def pulses(count, value, freq=160.0, burst_s=0.020, bed=0, dither=False):
     lead = int(0.5 * RATE)
     width = int(burst_s * RATE)
     off = struct.pack("<hhhh", 0, 0, 0, 0)
@@ -72,6 +72,15 @@ def pulses(count, value, freq=160.0, burst_s=0.020, bed=0):
         gap = int((0.45 + (i % 5) * 0.013) * RATE)
         frames += burst + off * (gap - width)
     frames += off * lead
+    if dither:
+        # Alternating ±1 instead of zeros on channels 3-4: inaudible, but never "silence".
+        out = bytearray(frames)
+        for i in range(len(out) // 8):
+            a, b, c3, c4 = struct.unpack_from("<hhhh", out, i * 8)
+            if c3 == 0 and c4 == 0:
+                v = 1 if i % 2 else -1
+                struct.pack_into("<hhhh", out, i * 8, a, b, v, v)
+        return bytes(out)
     if bed:
         # Continuous low-level 40 Hz tone under the detection threshold (500): the stream never goes silent.
         out = bytearray(frames)
@@ -122,6 +131,7 @@ def main():
     ap.add_argument("--count", type=int, default=20)
     ap.add_argument("--value", type=int, default=16000)
     ap.add_argument("--bed", type=int, default=0, help="continuous tone under the threshold (e.g. 300): no silence between bursts")
+    ap.add_argument("--dither", action="store_true", help="alternating ±1 instead of zeros on channels 3-4")
     ap.add_argument("--out", default=os.path.join(HERE, "results"))
     ap.add_argument("--target", choices=["steambox", "moonshine"], default="steambox",
                     help="moonshine: moonshine-ds test container, departure = Moonshine's burst probe")
@@ -148,7 +158,7 @@ def main():
                     "-d", sink, "--format=s16le", "--rate=48000", "--channels=4",
                     "--channel-map=front-left,front-right,rear-left,rear-right",
                     "--volume=65536", "--latency-msec=10"],
-                   input=pulses(args.count, args.value, bed=args.bed), env=DOCKER_ENV, check=True)
+                   input=pulses(args.count, args.value, bed=args.bed, dither=args.dither), env=DOCKER_ENV, check=True)
 
     sent = read_events(sb)
     recv = read_events(ab)
@@ -216,7 +226,7 @@ def main_moonshine(args):
                     "pacat", "--raw", "-d", MOONSHINE_SINK, "--format=s16le", "--rate=48000",
                     "--channels=4", "--channel-map=front-left,front-right,rear-left,rear-right",
                     "--volume=65536", "--latency-msec=10"],
-                   input=pulses(args.count, args.value, bed=args.bed), env=DOCKER_ENV, check=True)
+                   input=pulses(args.count, args.value, bed=args.bed, dither=args.dither), env=DOCKER_ENV, check=True)
     recv = read_events(ab)
     sent = moonshine_departures(start - 1)
     off1, rtt1 = clock_offset()
